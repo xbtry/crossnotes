@@ -8,8 +8,10 @@ import "./App.css";
 import { SaveDialog } from "./components/save-dialog";
 import { DrawingCanvas } from "./components/DrawingCanvas";
 import { useShortcuts } from "./hooks/useShortcuts";
+import { TocModal } from "@/components/toc-modal"; // Make sure to import it!
 
 function AppContent() {
+  // editorRef needs to point to your Editor component that exposes getEditor()
   const editorRef = useRef<{ getEditor: () => any }>(null);
   const [activeNote, setActiveNote] = useState<string>("");
   const [content, setContent] = useState<string>("");
@@ -18,6 +20,7 @@ function AppContent() {
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isQuickOpen, setIsQuickOpen] = useState(false);
   const [isDrawingOpen, setIsDrawingOpen] = useState(false);
+  const [isTocOpen, setIsTocOpen] = useState(false); // TOC state
   const latestContentRef = useRef<string>("");
   const themeRef = useRef(theme);
   themeRef.current = theme;
@@ -86,6 +89,12 @@ function AppContent() {
       setIsSaveDialogOpen(true);
     },
     onDraw: () => setIsDrawingOpen(true),
+    // 🔍 Handle Ctrl+F here
+    onSearch: () => {
+      if (activeNote) {
+        setIsTocOpen(true);
+      }
+    },
   });
 
   // --- 📥 LOAD NOTE EFFECT ---
@@ -105,6 +114,13 @@ function AppContent() {
 
   return (
     <div className="bg-transparent text-foreground flex flex-col h-screen print:h-auto print:block w-full antialiased selection:bg-primary selection:text-primary-foreground">
+      {/* 🧭 PASS THE EDITOR INSTANCE VIA THE REF */}
+      <TocModal
+        editor={editorRef.current?.getEditor()}
+        isOpen={isTocOpen}
+        setIsOpen={setIsTocOpen}
+      />
+
       {isDrawingOpen && (
         <DrawingCanvas onClose={() => setIsDrawingOpen(false)} />
       )}

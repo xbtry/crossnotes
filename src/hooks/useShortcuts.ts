@@ -5,6 +5,7 @@ interface ShortcutHandlers {
   onOpen: () => void;
   onNew: () => void;
   onDraw: () => void;
+  onSearch: () => void; // Added Search handler
 }
 
 export function useShortcuts({
@@ -12,6 +13,7 @@ export function useShortcuts({
   onOpen,
   onNew,
   onDraw,
+  onSearch,
 }: ShortcutHandlers) {
   // 💾 1. Restore Zoom on Mount
   useEffect(() => {
@@ -51,6 +53,12 @@ export function useShortcuts({
       if (isModifier && e.shiftKey && e.code === "Period") {
         e.preventDefault();
         window.dispatchEvent(new CustomEvent("execute-live-code"));
+      }
+
+      // 🔍 Ctrl + F (Search / Table of Contents)
+      if (isModifier && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        onSearch();
       }
 
       // 🔍 Zoom Controls
