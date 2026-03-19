@@ -201,6 +201,14 @@ function AppContent() {
         console.log("doyou?");
         setIsDrawingOpen(true);
       }
+
+      // 🚀 Ctrl + Shift + . (Execute Active Code Block)
+      if (isModifier && e.shiftKey && e.code === "Period") {
+        e.preventDefault();
+        console.log("Fire");
+        // Dispatch a custom event to the window
+        window.dispatchEvent(new CustomEvent("execute-live-code"));
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown, { capture: true });

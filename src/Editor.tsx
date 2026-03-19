@@ -14,7 +14,8 @@ import Image from "@tiptap/extension-image";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { invoke } from "@tauri-apps/api/core";
 import "katex/dist/katex.min.css";
-
+import { InteractiveCodeBlock } from "@/extensions/LiveCode"; // Adjust path as needed
+import "highlight.js/styles/vs2015.css";
 interface EditorProps {
   initialContent?: string;
   onChange?: (markdown: string) => void;
@@ -30,7 +31,10 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(
     const editor = useEditor(
       {
         extensions: [
-          StarterKit,
+          StarterKit.configure({
+            codeBlock: false, // 👈 CRITICAL: Disable the default code block so ours can take over
+          }),
+          InteractiveCodeBlock,
           TaskList,
           TaskItem.configure({
             nested: true,
