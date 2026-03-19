@@ -125,19 +125,17 @@ function AppContent() {
     (noteName: string) => {
       if (!noteName) return;
 
-      // 1. Save current work before leaving
-      forceSave();
-
-      // 2. Clear the Ref immediately!
-      // This prevents the "old content saving to new file" bug.
+      // 1. Clear the "memory" ref so the old note doesn't bleed into the new one
       latestContentRef.current = "";
-      setContent(""); // Clear local state to trigger a "clean" mount
 
-      // 3. Switch the note
+      // 2. Set the new note name
+      // This will automatically trigger the "LOAD THE NOTE" useEffect
       setActiveNote(noteName);
+
+      // 3. Close the search palette
       setIsQuickOpen(false);
     },
-    [activeNote, forceSave],
+    [activeNote],
   );
 
   // const handleAutoSave = () => {
@@ -197,8 +195,9 @@ function AppContent() {
       window.removeEventListener("keydown", handleKeyDown, { capture: true });
   }, [activeNote, forceSave]);
 
+  // Inside your AppContent return statement
   return (
-    <div className="bg-transparent text-foreground flex h-screen w-full antialiased selection:bg-primary selection:text-primary-foreground overflow-scroll overflow-y-visible overflow-x-hidden">
+    <div className="bg-transparent text-foreground flex flex-col h-screen w-full antialiased selection:bg-primary selection:text-primary-foreground">
       <QuickOpen
         isOpen={isQuickOpen}
         setIsOpen={setIsQuickOpen}
@@ -209,12 +208,55 @@ function AppContent() {
         onOpenChange={setIsSaveDialogOpen}
         onConfirm={(fileName) => saveDialogHandle(fileName)}
       />
-      <Editor
-        key={activeNote}
-        onChange={(md) => {
-          latestContentRef.current = md;
-        }}
-      />
+
+      {activeNote ? (
+        <>
+          {/* --- DYNAMIC FILENAME HEADER --- */}
+          <header className="flex items-center justify-between px-6 pt-4 pb-2 select-none group">
+            <div className="flex items-center gap-3">
+              <div className="px-2 py-1 rounded bg-secondary/50 text-secondary-foreground text-xs font-mono border border-border/50 backdrop-blur-md">
+                {activeNote}.md
+              </div>
+
+              {/* SAVED STATUS INDICATOR */}
+              <span
+                className={`text-[10px] uppercase tracking-widest transition-opacity duration-500 ${saved ? "opacity-40" : "opacity-100 text-indigo-400"}`}
+              >
+                {saved ? "Synced" : "Unsaved*"}
+              </span>
+            </div>
+
+            <div className="text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+              Ctrl + S to manual save
+            </div>
+          </header>
+
+          <div className="flex-1 overflow-auto">
+            <Editor
+              key={activeNote}
+              initialContent={content}
+              onChange={(md) => {
+                latestContentRef.current = md;
+                setSaved(false); // Reset saved status on every keystroke
+
+                // Standard debounced autosave
+                // if (saveTimeoutRef.current)
+                //   clearTimeout(saveTimeoutRef.current);
+                // saveTimeoutRef.current = setTimeout(() => {
+                //   forceSave();
+                // }, 2000);
+              }}
+            />
+          </div>
+        </>
+      ) : (
+        <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground opacity-50">
+          <p className="text-xl font-semibold italic">crossnotes</p>
+          <p className="text-sm mt-2">
+            Press <kbd className="bg-muted px-1 rounded">Ctrl+N</kbd> to begin
+          </p>
+        </div>
+      )}
     </div>
   );
 }

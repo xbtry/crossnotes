@@ -15,19 +15,30 @@ fn save_note(app: AppHandle, title: String, content: String) -> Result<(), Strin
     }
     // Append the file name (e.g., "QuickNote.md") and write the content
     path.push(format!("{}.md", title));
-    println!("from rust content: {}", content);
+    //println!("from rust content: {} and title {}", content, title);
     std::fs::write(path, content).map_err(|e| e.to_string())?;
     Ok(())
 }
 
 #[tauri::command]
 fn load_note(app: AppHandle, title: String) -> Result<String, String> {
-    let mut path = app.path().document_dir().map_err(|e| e.to_string())?;
+    let mut path = app
+        .path()
+        .document_dir()
+        .map_err(|e| format!("Could not find Documents folder: {}", e))?;
+
     path.push("crossnotes");
     path.push(format!("{}.md", title));
 
-    // Read the file. If it doesn't exist, this returns an error which we catch in React.
-    std::fs::read_to_string(path).map_err(|e| e.to_string())
+    // 1. Use '?' to extract the String if successful, or return the Error early
+    let content = std::fs::read_to_string(&path)
+        .map_err(|e| format!("Failed to read file at {:?}: {}", path, e))?;
+
+    // 2. Now 'content' is a raw String, so println! works
+    //println!("from rust content_load: {} and title {}", content, title);
+
+    // 3. Wrap the final string in Ok() to match the return type Result<String, String>
+    Ok(content)
 }
 
 #[tauri::command]

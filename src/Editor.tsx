@@ -4,7 +4,9 @@ import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import { Mathematics } from "@tiptap/extension-mathematics";
 import { Markdown } from "tiptap-markdown";
-import { ListKit } from "@tiptap/extension-list";
+import Youtube from "@tiptap/extension-youtube";
+import Image from "@tiptap/extension-image";
+import { TableKit } from "@tiptap/extension-table";
 // Import KaTeX styles for when we render math
 import "katex/dist/katex.min.css";
 
@@ -35,7 +37,8 @@ export function Editor({ initialContent = "", onChange }: EditorProps) {
             // optional options for the KaTeX renderer
           },
         }),
-
+        Image,
+        Youtube,
         // TODO: Custom Math Extension will go here
       ],
       content: initialContent,
