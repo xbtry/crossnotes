@@ -157,7 +157,7 @@ export function LiveCodeWrapper(props: any) {
   }, []);
 
   return (
-    <NodeViewWrapper className="my-6 border border-border rounded-lg overflow-hidden bg-background shadow-sm transition-colors print:break-inside-avoid">
+    <NodeViewWrapper className="my-6 border border-border rounded-lg overflow-hidden bg-background shadow-sm transition-colors print:break-inside-avoid whitespace-pre-wrap">
       <div ref={wrapperRef}>
         {/* HEADER */}
         <div
@@ -173,6 +173,7 @@ export function LiveCodeWrapper(props: any) {
 
           <div className="flex items-center gap-2 print:hidden">
             <Button
+              tabIndex={-1}
               variant="ghost"
               size="sm"
               onClick={copyToClipboard}
@@ -188,6 +189,7 @@ export function LiveCodeWrapper(props: any) {
 
             {isRunnable && (
               <Button
+                tabIndex={-1}
                 variant="default"
                 size="sm"
                 onClick={runCode}
