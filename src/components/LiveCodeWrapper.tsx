@@ -1,10 +1,13 @@
 import { NodeViewWrapper, NodeViewContent } from "@tiptap/react";
 import { useRef, useState, useEffect } from "react";
+import { Play, Copy, Check, TerminalSquare } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export function LiveCodeWrapper(props: any) {
   const outputRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const language = props.node.attrs.language;
   const isRunnable = language === "javascript" || language === "js";
@@ -35,7 +38,7 @@ export function LiveCodeWrapper(props: any) {
     const fakeConsole = {
       log: (...args: any[]) => printLog(args, "text-muted-foreground"),
       warn: (...args: any[]) => printLog(args, "text-yellow-500"),
-      error: (...args: any[]) => printLog(args, "text-red-500"),
+      error: (...args: any[]) => printLog(args, "text-destructive"),
     };
 
     try {
@@ -57,25 +60,24 @@ export function LiveCodeWrapper(props: any) {
     }
   };
 
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(codeRef.current);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const propsRef = useRef(props);
   propsRef.current = props;
-  // --- 📡 LISTEN FOR THE APP-LEVEL EXECUTE EVENT ---
+
   useEffect(() => {
     const handleGlobalRun = () => {
-      // 2. Grab the editor state and this block's position
       const { editor, getPos, node } = propsRef.current;
-
-      // getPos is a function Tiptap injects to tell us where this component is
       if (typeof getPos !== "function") return;
 
       const pos = getPos();
       const { from, to } = editor.state.selection;
 
-      // 3. The Sniper Check: Is the cursor inside THIS specific block?
-      // from >= pos (cursor is after the start of the block)
-      // to <= pos + node.nodeSize (cursor is before the end of the block)
       if (from >= pos && to <= pos + node.nodeSize) {
-        console.log("Firing code for active block!");
         runCode();
       }
     };
@@ -86,45 +88,69 @@ export function LiveCodeWrapper(props: any) {
   }, []);
 
   return (
-    <NodeViewWrapper className="my-6 border border-border rounded-lg overflow-hidden bg-background shadow-sm">
+    <NodeViewWrapper className="my-6 border border-border rounded-lg overflow-hidden bg-background shadow-sm transition-colors">
       <div ref={wrapperRef}>
-        {/* HEADER - Tell Tiptap to keep the cursor out of here */}
+        {/* HEADER */}
         <div
           contentEditable={false}
-          className="flex items-center justify-between px-4 py-2 bg-muted/50 border-b border-border"
+          className="flex items-center justify-between px-3 py-2 bg-muted/50 border-b border-border"
         >
-          <span className="text-xs font-mono text-muted-foreground uppercase tracking-wider">
-            {isRunnable ? "Interactive JS" : language || "Code"}
-          </span>
-          {isRunnable && (
-            <button
-              onClick={runCode}
-              title="Run Code (Ctrl + .)"
-              className="px-3 py-1 bg-primary/10 hover:bg-primary/20 text-primary text-xs rounded transition-colors"
+          <div className="flex items-center gap-2">
+            <TerminalSquare className="w-4 h-4 text-muted-foreground" />
+            <span className="text-xs font-mono text-muted-foreground font-semibold uppercase tracking-wider">
+              {isRunnable ? "Interactive JS" : language || "Code"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={copyToClipboard}
+              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
             >
-              ▶ Run
-            </button>
-          )}
+              {copied ? (
+                <Check className="w-3 h-3 mr-1" />
+              ) : (
+                <Copy className="w-3 h-3 mr-1" />
+              )}
+              {copied ? "Copied!" : "Copy"}
+            </Button>
+
+            {isRunnable && (
+              <Button
+                variant="default"
+                size="sm"
+                onClick={runCode}
+                title="Run Code (Ctrl + .)"
+                className="h-7 px-3 text-xs bg-indigo-600 hover:bg-indigo-700 text-white shadow-none"
+              >
+                <Play className="w-3 h-3 mr-1" />
+                Run
+              </Button>
+            )}
+          </div>
         </div>
 
-        {/* CODE EDITOR PANE - This is naturally editable */}
+        {/* CODE EDITOR PANE */}
+        {/* Swapped hardcoded hex colors for standard shadcn backgrounds */}
         <NodeViewContent
           as="pre"
-          className="p-4 m-0 bg-[#1e1e1e] text-[#d4d4d4] font-mono text-sm focus:outline-none min-h-[60px]"
+          className="p-4 m-0 bg-zinc-100 dark:bg-zinc-950/50 text-foreground font-mono text-sm focus:outline-none min-h-[60px]"
         />
 
-        {/* RENDER OUTPUT PANE - Tell Tiptap to keep the cursor out of here */}
+        {/* RENDER OUTPUT PANE */}
         {isRunnable && (
           <div
             contentEditable={false}
-            className="border-t border-border bg-black/5"
+            className="border-t border-border bg-muted/20"
           >
             <div
               ref={outputRef}
               className="w-full p-4 flex flex-col overflow-hidden empty:hidden"
             />
             {error && (
-              <div className="p-4 text-xs font-mono text-red-400 bg-red-950/30">
+              <div className="p-4 text-xs font-mono text-destructive bg-destructive/10">
                 {error}
               </div>
             )}
