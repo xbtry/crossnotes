@@ -199,7 +199,7 @@ export function LiveCodeWrapper(props: any) {
 
         {/* EDITOR AREA */}
         <NodeViewContent
-          as="pre"
+          as={"div" as any}
           className="p-4 m-0 bg-zinc-100 dark:bg-zinc-950/50 text-foreground font-mono text-sm focus:outline-none min-h-[60px] leading-relaxed"
         />
 

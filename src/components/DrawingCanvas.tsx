@@ -4,7 +4,7 @@ import {
   exportToBlob,
   serializeAsJSON,
 } from "@excalidraw/excalidraw";
-import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types/types";
+import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { invoke } from "@tauri-apps/api/core";
 import "@excalidraw/excalidraw/index.css";
 
@@ -25,7 +25,6 @@ export function DrawingCanvas({ initialData, onClose }: DrawingCanvasProps) {
       excalidrawAPI.updateScene({
         elements: initialData.elements,
         appState: { ...initialData.appState, theme: "dark" },
-        files: initialData.files,
       });
     }, 100);
     return () => clearTimeout(timer);

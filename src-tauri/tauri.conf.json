@@ -23,7 +23,13 @@
         "enable": true,
         "scope": ["$DOCUMENT/crossnotes/**"]
       },
-      "csp": "default-src 'self'; img-src 'self' asset: https: data:; ipc-src 'self' asset:;"
+      "csp": {
+        "default-src": "'self' asset: https://*",
+        "script-src": "'self' 'unsafe-eval' asset: https://*",
+        "connect-src": "'self' ipc: http://ipc.localhost asset: https://*",
+        "style-src": "'self' 'unsafe-inline' https://*",
+        "img-src": "'self' asset: data: https://*"
+      }
     }
   },
   "bundle": {

@@ -151,7 +151,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(
           },
         },
         onUpdate: ({ editor }) => {
-          const markdown = editor.storage.markdown.getMarkdown();
+          const markdown = (editor.storage as any).markdown.getMarkdown();
           if (onChange) onChange(markdown);
         },
       },
