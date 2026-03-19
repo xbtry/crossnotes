@@ -13,9 +13,9 @@
     "windows": [
       {
         "title": "crossnotes",
-        "width": 800,
-        "height": 600,
-        "transparent": true
+        "width": 400,
+        "height": 400,
+        "visible": false
       }
     ],
     "security": {

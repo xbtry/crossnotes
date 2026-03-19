@@ -14,46 +14,48 @@ interface EditorProps {
 }
 
 export function Editor({ initialContent = "", onChange }: EditorProps) {
-  const editor = useEditor({
-    extensions: [
-      StarterKit,
-      TaskList,
-      TaskItem.configure({
-        nested: true,
-      }),
-      // This allows editor.getAttributes('markdown') and handles MD shortcuts
-      Markdown,
-      Mathematics.configure({
-        inlineOptions: {
-          // optional options for the inline math node
-        },
-        blockOptions: {
-          // optional options for the block math node
-        },
-        katexOptions: {
-          // optional options for the KaTeX renderer
-        },
-      }),
+  const editor = useEditor(
+    {
+      extensions: [
+        StarterKit,
+        TaskList,
+        TaskItem.configure({
+          nested: true,
+        }),
+        // This allows editor.getAttributes('markdown') and handles MD shortcuts
+        Markdown,
+        Mathematics.configure({
+          inlineOptions: {
+            // optional options for the inline math node
+          },
+          blockOptions: {
+            // optional options for the block math node
+          },
+          katexOptions: {
+            // optional options for the KaTeX renderer
+          },
+        }),
 
-      // TODO: Custom Math Extension will go here
-    ],
-    content: initialContent,
-    editorProps: {
-      attributes: {
-        // The 'prose' classes handle the styling of the raw text elements.
-        // We use prose-invert to ensure it looks good in dark mode.
-        class:
-          "max-w-none prose prose-sm sm:prose-base lg:prose-lg xl:prose-2xl m-5 prose-headings:mt-2 prose-headings:mb-1 focus:outline-none !dark:prose-invert text-foreground prose-h1:text-red-400 prose-h2:text-indigo-400 prose-h3:text-orange-400 prose-h4:text-pink-400 prose-blockquote:text-indigo-300",
+        // TODO: Custom Math Extension will go here
+      ],
+      content: initialContent,
+      autofocus: "end",
+      editorProps: {
+        attributes: {
+          // The 'prose' classes handle the styling of the raw text elements.
+          // We use prose-invert to ensure it looks good in dark mode.
+          class:
+            "max-w-none prose prose-sm sm:prose-base lg:prose-lg xl:prose-2xl m-5 prose-headings:mt-2 prose-headings:mb-1 focus:outline-none !dark:prose-invert text-foreground prose-strong:text-foreground prose-h1:text-red-400 prose-h2:text-indigo-400 prose-h3:text-orange-400 prose-h4:text-pink-400 prose-blockquote:text-indigo-300",
+        },
+      },
+      onUpdate: ({ editor }) => {
+        // Extract the raw markdown string and pass it up to your auto-saver
+        const markdown = editor.storage.markdown.getMarkdown();
+        if (onChange) onChange(markdown);
       },
     },
-    onUpdate: ({ editor }) => {
-      // Extract the raw markdown string and pass it up to your auto-saver
-      if (onChange) {
-        const markdown = editor.storage.markdown.getMarkdown();
-        onChange(markdown);
-      }
-    },
-  });
+    [initialContent],
+  );
 
   if (!editor) {
     return null;
