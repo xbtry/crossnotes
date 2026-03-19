@@ -6,9 +6,11 @@ import { Editor } from "@/Editor";
 import { ThemeProvider, useTheme } from "@/components/theme-provider";
 import "./App.css";
 import { SaveDialog } from "./components/save-dialog";
-
+import { DrawingCanvas } from "./components/DrawingCanvas";
+import { convertFileSrc } from "@tauri-apps/api/core";
 // 1. Extract the main content into its own component to safely consume the Theme context
 function AppContent() {
+  const editorRef = useRef<{ getEditor: () => any }>(null);
   const [activeNote, setActiveNote] = useState<string>("");
   const [content, setContent] = useState<string>("");
   const [isReady, setIsReady] = useState(false);
@@ -24,6 +26,8 @@ function AppContent() {
   const themeRef = useRef(theme);
   themeRef.current = theme;
 
+  const [isDrawingOpen, setIsDrawingOpen] = useState(false);
+  const [currentDrawingSession, setCurrentDrawingSession] = useState<any>(null);
   // 3. Register the Global Shortcut for Theme Toggling
   useEffect(() => {
     const shortcut_darkMode = "CommandOrControl+Shift+L";
@@ -72,6 +76,19 @@ function AppContent() {
         //
       });
   }, [activeNote]);
+
+  useEffect(() => {
+    if (!isDrawingOpen && activeNote) {
+      // Small timeout ensures the DOM has re-settled after the overlay vanishes
+      const timer = setTimeout(() => {
+        const tiptap = editorRef.current?.getEditor();
+        if (tiptap) {
+          tiptap.commands.focus();
+        }
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [isDrawingOpen, activeNote]);
 
   const saveDialogHandle = (fileName: string) => {
     const cleanName = fileName.trim();
@@ -178,6 +195,12 @@ function AppContent() {
         // We pass a flag or just clear the current name so the user knows it's a "New" note
         setIsSaveDialogOpen(true);
       }
+
+      if (isModifier && e.shiftKey && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        console.log("doyou?");
+        setIsDrawingOpen(true);
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown, { capture: true });
@@ -188,6 +211,9 @@ function AppContent() {
   // Inside your AppContent return statement
   return (
     <div className="bg-transparent text-foreground flex flex-col h-screen w-full antialiased selection:bg-primary selection:text-primary-foreground">
+      {isDrawingOpen && (
+        <DrawingCanvas onClose={() => setIsDrawingOpen(false)} />
+      )}
       <QuickOpen
         isOpen={isQuickOpen}
         setIsOpen={setIsQuickOpen}
@@ -223,6 +249,7 @@ function AppContent() {
 
           <div className="flex-1 overflow-auto">
             <Editor
+              ref={editorRef}
               key={activeNote}
               initialContent={content}
               onChange={(md) => {

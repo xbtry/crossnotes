@@ -23,6 +23,28 @@ fn save_note(app: AppHandle, title: String, content: String) -> Result<(), Strin
 }
 
 #[tauri::command]
+fn save_excalidraw_asset(app: tauri::AppHandle, json_data: String) -> Result<String, String> {
+    let mut path = app.path().document_dir().map_err(|e| e.to_string())?;
+    path.push("crossnotes/assets");
+
+    if !path.exists() {
+        std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+    }
+
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_millis();
+    let base_name = format!("draw_{}", timestamp);
+
+    // 1. Save the JSON (for future editing)
+    let json_path = path.join(format!("{}.excalidraw", base_name));
+    std::fs::write(&json_path, json_data).map_err(|e| e.to_string())?;
+    // Return the PNG path to show in the editor
+    Ok(json_path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
 fn load_note(app: AppHandle, title: String) -> Result<String, String> {
     let mut path = app
         .path()
@@ -102,6 +124,12 @@ fn save_image_asset(app: tauri::AppHandle, base64_data: String) -> Result<String
     Ok(path.to_string_lossy().into_owned())
 }
 
+#[tauri::command]
+fn load_excalidraw_asset(path: String) -> Result<String, String> {
+    // Simply read the text file from the provided path
+    std::fs::read_to_string(&path).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -148,7 +176,9 @@ pub fn run() {
             save_note,
             load_note,
             list_notes,
-            save_image_asset
+            save_image_asset,
+            save_excalidraw_asset,
+            load_excalidraw_asset
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
