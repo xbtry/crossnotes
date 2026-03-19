@@ -241,3 +241,24 @@ ul[data-type="taskList"] li > div {
 .dark .hljs-link {
     color: #79c0ff;
 }
+
+@media print {
+    /* 1. Expand the layout so the whole document prints */
+    html,
+    body,
+    #root {
+        height: auto !important;
+        overflow: visible !important;
+        display: block !important;
+    }
+
+    .ProseMirror {
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    /* 2. ONLY force paragraph blocks to be pure black */
+    .ProseMirror p {
+        color: #000000 !important;
+    }
+}

@@ -218,7 +218,7 @@ function AppContent() {
 
   // Inside your AppContent return statement
   return (
-    <div className="bg-transparent text-foreground flex flex-col h-screen w-full antialiased selection:bg-primary selection:text-primary-foreground">
+    <div className="bg-transparent text-foreground flex flex-col h-screen print:h-auto print:block w-full antialiased selection:bg-primary selection:text-primary-foreground">
       {isDrawingOpen && (
         <DrawingCanvas onClose={() => setIsDrawingOpen(false)} />
       )}
@@ -236,7 +236,7 @@ function AppContent() {
       {activeNote ? (
         <>
           {/* --- DYNAMIC FILENAME HEADER --- */}
-          <header className="flex items-center justify-between px-6 pt-4 pb-2 select-none group">
+          <header className="flex items-center justify-between px-6 pt-4 pb-2 select-none group print:hidden">
             <div className="flex items-center gap-3">
               <div className="px-2 py-1 rounded bg-secondary/50 text-secondary-foreground text-xs font-mono border border-border/50 backdrop-blur-md">
                 {activeNote}.md
@@ -255,7 +255,7 @@ function AppContent() {
             </div>
           </header>
 
-          <div className="flex-1 overflow-auto">
+          <div className="flex-1 overflow-auto print:overflow-visible print:h-auto">
             <Editor
               ref={editorRef}
               key={activeNote}

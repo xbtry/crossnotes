@@ -102,7 +102,7 @@ export function LiveCodeWrapper(props: any) {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 print:hidden">
             <Button
               variant="ghost"
               size="sm"
