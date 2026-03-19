@@ -85,7 +85,7 @@ export function ReadOnlyPreview({ content }: { content: string }) {
     if (editor && content) {
       // Use setTextSelection to prevent the editor from jumping around
       // when content is swapped rapidly
-      editor.commands.setContent(content, false);
+      editor.commands.setContent(content, { emitUpdate: false });
     }
   }, [content, editor]);
 
