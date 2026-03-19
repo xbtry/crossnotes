@@ -50,8 +50,11 @@ export function LiveCodeWrapper(props: any) {
         }
 
         const rawPath = await invoke<string>("get_plugin_path", { pluginName });
+        // 2. PRINT IT!
+        console.log(`[DEBUG] Plugin: ${pluginName} | Path: ${rawPath}`);
         const assetUrl = convertFileSrc(rawPath);
-
+        console.log("assetURL: ");
+        console.log(assetUrl);
         await new Promise((resolve, reject) => {
           const script = document.createElement("script");
           // Add a timestamp (?t=) to bypass browser cache for local plugins

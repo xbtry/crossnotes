@@ -15,7 +15,8 @@
         "title": "crossnotes",
         "width": 400,
         "height": 400,
-        "visible": false
+        "visible": false,
+        "devtools": true
       }
     ],
     "security": {
@@ -24,11 +25,12 @@
         "scope": ["$DOCUMENT/crossnotes/**"]
       },
       "csp": {
-        "default-src": "'self' asset: https://*",
-        "script-src": "'self' 'unsafe-eval' asset: https://*",
-        "connect-src": "'self' ipc: http://ipc.localhost asset: https://*",
+        "default-src": "'self' asset: http://asset.localhost https://*",
+        "script-src": "'self' 'unsafe-eval' asset: http://asset.localhost https://*",
+        "connect-src": "'self' ipc: http://ipc.localhost asset: http://asset.localhost https://*",
         "style-src": "'self' 'unsafe-inline' https://*",
-        "img-src": "'self' asset: data: https://*"
+        "img-src": "'self' asset: http://asset.localhost data: https://*",
+        "font-src": "'self' asset: http://asset.localhost data: https://*"
       }
     }
   },
