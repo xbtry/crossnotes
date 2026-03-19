@@ -19,7 +19,11 @@
       }
     ],
     "security": {
-      "csp": null
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$DOCUMENT/crossnotes/**"]
+      },
+      "csp": "default-src 'self'; img-src 'self' asset: https: data:; ipc-src 'self' asset:;"
     }
   },
   "bundle": {

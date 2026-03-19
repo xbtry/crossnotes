@@ -1,7 +1,9 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-
+use base64::{engine::general_purpose, Engine as _};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::LogicalSize;
 use tauri::{AppHandle, Manager};
+
 //use window_vibrancy::{apply_blur, apply_vibrancy, NSVisualEffectMaterial};
 #[tauri::command]
 fn save_note(app: AppHandle, title: String, content: String) -> Result<(), String> {
@@ -65,6 +67,41 @@ fn list_notes(app: tauri::AppHandle) -> Result<Vec<String>, String> {
     Ok(notes)
 }
 
+#[tauri::command]
+fn save_image_asset(app: tauri::AppHandle, base64_data: String) -> Result<String, String> {
+    // 1. Get the path to Documents/crossnotes/assets
+    // We use the 'app' handle to safely resolve the system Documents folder
+    let mut path = app.path().document_dir().map_err(|e| e.to_string())?;
+    path.push("crossnotes");
+    path.push("assets");
+
+    // 2. Ensure the directory exists (Recursive create)
+    if !path.exists() {
+        std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+    }
+
+    // 3. Create a unique filename using a timestamp
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_millis();
+
+    let file_name = format!("img_{}.png", timestamp);
+    path.push(&file_name);
+
+    // 4. Decode the Base64 string to raw bytes
+    // Note: This expects the "data:image/png;base64," prefix to be stripped in JS
+    let bytes = general_purpose::STANDARD
+        .decode(base64_data)
+        .map_err(|e| format!("Base64 decoding failed: {}", e))?;
+
+    // 5. Write the bytes to the filesystem
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+
+    // 6. Return the absolute path as a string so the frontend can use convertFileSrc
+    Ok(path.to_string_lossy().into_owned())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -107,7 +144,12 @@ pub fn run() {
         })
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![save_note, load_note, list_notes])
+        .invoke_handler(tauri::generate_handler![
+            save_note,
+            load_note,
+            list_notes,
+            save_image_asset
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
