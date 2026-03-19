@@ -1,16 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { register, unregister } from "@tauri-apps/plugin-global-shortcut";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { QuickOpen } from "./components/quick-open";
 import { Editor } from "@/Editor";
 import { ThemeProvider, useTheme } from "@/components/theme-provider";
@@ -79,7 +69,7 @@ function AppContent() {
         setContent(`# ${activeNote}\n\nStart typing...`);
       })
       .finally(() => {
-        setIsReady(true); // Reveal the editor
+        //
       });
   }, [activeNote]);
 
