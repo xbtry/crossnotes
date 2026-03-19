@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { register, unregister } from "@tauri-apps/plugin-global-shortcut";
 import {
   Command,
   CommandEmpty,
@@ -11,10 +12,44 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Editor } from "@/Editor";
+import { ThemeProvider, useTheme } from "@/components/theme-provider";
 import "./App.css";
 
-function App() {
+// 1. Extract the main content into its own component to safely consume the Theme context
+function AppContent() {
   const [activeNote, setActiveNote] = useState<string | null>(null);
+  const { theme, setTheme } = useTheme();
+
+  // 2. Track theme in a ref to prevent stale state inside the global shortcut listener
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
+
+  // 3. Register the Global Shortcut for Theme Toggling
+  useEffect(() => {
+    const shortcut_darkMode = "CommandOrControl+Shift+D";
+    const setupShortcut = async () => {
+      // Unregister first. This is crucial for Vite's HMR to prevent duplicate registrations.
+      await unregister(shortcut_darkMode).catch(() => {});
+
+      await register(shortcut_darkMode, (event) => {
+        if (event.state === "Pressed") {
+          const currentTheme = themeRef.current;
+          setTheme(currentTheme === "light" ? "dark" : "light");
+        }
+      }).catch((err) => {
+        console.error("Failed to register shortcut:", err);
+      });
+    };
+
+    setupShortcut();
+
+    // Cleanup when the component unmounts
+    return () => {
+      unregister(shortcut_darkMode).catch((err) => {
+        console.error("Failed to unregister shortcut:", err);
+      });
+    };
+  }, [setTheme]);
 
   // A simple listener to clear the active note when pressing Escape
   useEffect(() => {
@@ -26,59 +61,22 @@ function App() {
   }, []);
 
   return (
+    <div className="bg-transparent text-foreground flex h-screen w-full antialiased selection:bg-primary selection:text-primary-foreground overflow-scroll overflow-y-visible overflow-x-hidden">
+      <Editor
+        initialContent={`# Note ID: ${activeNote}\n\nStart typing here...`}
+        onChange={(md) => console.log("Auto-saving:", md)}
+      />
+    </div>
+  );
+}
+
+// 4. The main App now acts purely as the Provider shell
+function App() {
+  return (
     <main>
-      <div className="flex h-screen w-screen bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground">
-        {/* The Command component is perfect for that Spotlight/Raycast feel.
-          We remove the default borders and roundness to make it fill the window.
-        */}
-        <Command className="rounded-none border-none shadow-none">
-          <CommandInput
-            placeholder="Search notes or type a command..."
-            className="text-lg"
-          />
-          <Separator />
-
-          <div className="flex flex-1 overflow-hidden">
-            {/* Sidebar / List of Notes */}
-            <div
-              className={`${activeNote ? "hidden md:block md:w-1/3" : "w-full"} border-r`}
-            >
-              <CommandList className="max-h-full h-full">
-                <CommandEmpty>No results found.</CommandEmpty>
-                <CommandGroup heading="Recent Notes">
-                  <CommandItem onSelect={() => setActiveNote("1")}>
-                    Ideas for Rust Backend
-                  </CommandItem>
-                  <CommandItem onSelect={() => setActiveNote("2")}>
-                    Tiptap LaTeX configuration
-                  </CommandItem>
-                  <CommandItem onSelect={() => setActiveNote("3")}>
-                    Groceries
-                  </CommandItem>
-                </CommandGroup>
-              </CommandList>
-            </div>
-
-            {/* Main Editor Area */}
-            <div
-              className={`${activeNote ? "flex" : "hidden md:flex"} flex-1 flex-col`}
-            >
-              {activeNote ? (
-                <ScrollArea className="flex-1 p-6">
-                  <Editor
-                    initialContent={`# Note ID: ${activeNote}\n\nStart typing here...`}
-                    onChange={(md) => console.log("Auto-saving:", md)}
-                  />
-                </ScrollArea>
-              ) : (
-                <div className="flex-1 flex items-center justify-center text-muted-foreground">
-                  Select a note or press Cmd/Ctrl+N to create a new one.
-                </div>
-              )}
-            </div>
-          </div>
-        </Command>
-      </div>
+      <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+        <AppContent />
+      </ThemeProvider>
     </main>
   );
 }
