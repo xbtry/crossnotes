@@ -1,49 +1,84 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
+import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Editor } from "@/Editor";
 import "./App.css";
 
 function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+  const [activeNote, setActiveNote] = useState<string | null>(null);
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+  // A simple listener to clear the active note when pressing Escape
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveNote(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+    <main>
+      <div className="flex h-screen w-screen bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground">
+        {/* The Command component is perfect for that Spotlight/Raycast feel.
+          We remove the default borders and roundness to make it fill the window.
+        */}
+        <Command className="rounded-none border-none shadow-none">
+          <CommandInput
+            placeholder="Search notes or type a command..."
+            className="text-lg"
+          />
+          <Separator />
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
+          <div className="flex flex-1 overflow-hidden">
+            {/* Sidebar / List of Notes */}
+            <div
+              className={`${activeNote ? "hidden md:block md:w-1/3" : "w-full"} border-r`}
+            >
+              <CommandList className="max-h-full h-full">
+                <CommandEmpty>No results found.</CommandEmpty>
+                <CommandGroup heading="Recent Notes">
+                  <CommandItem onSelect={() => setActiveNote("1")}>
+                    Ideas for Rust Backend
+                  </CommandItem>
+                  <CommandItem onSelect={() => setActiveNote("2")}>
+                    Tiptap LaTeX configuration
+                  </CommandItem>
+                  <CommandItem onSelect={() => setActiveNote("3")}>
+                    Groceries
+                  </CommandItem>
+                </CommandGroup>
+              </CommandList>
+            </div>
+
+            {/* Main Editor Area */}
+            <div
+              className={`${activeNote ? "flex" : "hidden md:flex"} flex-1 flex-col`}
+            >
+              {activeNote ? (
+                <ScrollArea className="flex-1 p-6">
+                  <Editor
+                    initialContent={`# Note ID: ${activeNote}\n\nStart typing here...`}
+                    onChange={(md) => console.log("Auto-saving:", md)}
+                  />
+                </ScrollArea>
+              ) : (
+                <div className="flex-1 flex items-center justify-center text-muted-foreground">
+                  Select a note or press Cmd/Ctrl+N to create a new one.
+                </div>
+              )}
+            </div>
+          </div>
+        </Command>
       </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
     </main>
   );
 }
