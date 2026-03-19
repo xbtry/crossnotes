@@ -124,10 +124,27 @@ fn save_image_asset(app: tauri::AppHandle, base64_data: String) -> Result<String
     Ok(path.to_string_lossy().into_owned())
 }
 
+// maybe todo
 #[tauri::command]
 fn load_excalidraw_asset(path: String) -> Result<String, String> {
     // Simply read the text file from the provided path
     std::fs::read_to_string(&path).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn get_plugin_path(app: tauri::AppHandle, plugin_name: String) -> Result<String, String> {
+    // Resolves to: Documents/crossnotes/plugins/plugin_name.js
+    let mut path = app.path().document_dir().map_err(|e| e.to_string())?;
+    path.push("crossnotes");
+    path.push("plugins");
+
+    // Ensure the plugins directory exists
+    if !path.exists() {
+        std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+    }
+
+    path.push(format!("{}.js", plugin_name));
+    Ok(path.to_string_lossy().into_owned())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -178,7 +195,8 @@ pub fn run() {
             list_notes,
             save_image_asset,
             save_excalidraw_asset,
-            load_excalidraw_asset
+            load_excalidraw_asset,
+            get_plugin_path
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
