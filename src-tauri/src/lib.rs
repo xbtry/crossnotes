@@ -159,6 +159,82 @@ fn get_plugin_path(app: tauri::AppHandle, plugin_name: String) -> Result<String,
     Ok(normalized_path)
 }
 
+#[derive(serde::Serialize)]
+struct GlobalHeading {
+    note: String,
+    heading: String,
+}
+
+#[tauri::command]
+fn get_global_headings(app: tauri::AppHandle) -> Result<Vec<GlobalHeading>, String> {
+    let mut path = app.path().document_dir().map_err(|e| e.to_string())?;
+    path.push("crossnotes");
+
+    let mut headings = Vec::new();
+    // Scan all files in the directory
+    if let Ok(entries) = std::fs::read_dir(&path) {
+        for entry in entries.flatten() {
+            let file_path = entry.path();
+            if file_path.is_file() && file_path.extension().and_then(|s| s.to_str()) == Some("md") {
+                if let Some(note_name) = file_path.file_stem().and_then(|s| s.to_str()) {
+                    // Read file and find '## ' lines
+                    if let Ok(content) = std::fs::read_to_string(&file_path) {
+                        for line in content.lines() {
+                            if line.starts_with("## ") {
+                                headings.push(GlobalHeading {
+                                    note: note_name.to_string(),
+                                    heading: line[3..].trim().to_string(),
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(headings)
+}
+
+#[tauri::command]
+fn get_section_content(
+    app: tauri::AppHandle,
+    note: String,
+    heading: String,
+) -> Result<String, String> {
+    let mut path = app.path().document_dir().map_err(|e| e.to_string())?;
+    path.push("crossnotes");
+    path.push(format!("{}.md", note));
+
+    let content = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let mut section_content = String::new();
+    let mut in_section = false;
+
+    // Extract everything under the specific ## header until the next ## or #
+    for line in content.lines() {
+        if line.starts_with("## ") {
+            let current_heading = line[3..].trim();
+            if in_section {
+                break;
+            } // Reached the next section, stop reading
+            if current_heading == heading {
+                in_section = true;
+                section_content.push_str(line);
+                section_content.push('\n');
+                continue;
+            }
+        } else if line.starts_with("# ") && in_section {
+            break; // Reached a top-level header, stop reading
+        }
+
+        if in_section {
+            section_content.push_str(line);
+            section_content.push('\n');
+        }
+    }
+
+    Ok(section_content)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -208,7 +284,9 @@ pub fn run() {
             save_image_asset,
             save_excalidraw_asset,
             load_excalidraw_asset,
-            get_plugin_path
+            get_plugin_path,
+            get_global_headings,
+            get_section_content
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

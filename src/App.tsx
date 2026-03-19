@@ -9,7 +9,7 @@ import { SaveDialog } from "./components/save-dialog";
 import { DrawingCanvas } from "./components/DrawingCanvas";
 import { useShortcuts } from "./hooks/useShortcuts";
 import { TocModal } from "@/components/toc-modal"; // Make sure to import it!
-
+import { GlobalSearchModal } from "@/components/global-search-modal";
 function AppContent() {
   // editorRef needs to point to your Editor component that exposes getEditor()
   const editorRef = useRef<{ getEditor: () => any }>(null);
@@ -20,7 +20,8 @@ function AppContent() {
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isQuickOpen, setIsQuickOpen] = useState(false);
   const [isDrawingOpen, setIsDrawingOpen] = useState(false);
-  const [isTocOpen, setIsTocOpen] = useState(false); // TOC state
+  const [isTocOpen, setIsTocOpen] = useState(false);
+  const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
   const latestContentRef = useRef<string>("");
   const themeRef = useRef(theme);
   themeRef.current = theme;
@@ -95,6 +96,9 @@ function AppContent() {
         setIsTocOpen(true);
       }
     },
+    onGlobalSearch: () => {
+      setIsGlobalSearchOpen(true);
+    },
   });
 
   // --- 📥 LOAD NOTE EFFECT ---
@@ -114,7 +118,10 @@ function AppContent() {
 
   return (
     <div className="bg-transparent text-foreground flex flex-col h-screen print:h-auto print:block w-full antialiased selection:bg-primary selection:text-primary-foreground">
-      {/* 🧭 PASS THE EDITOR INSTANCE VIA THE REF */}
+      <GlobalSearchModal
+        isOpen={isGlobalSearchOpen}
+        setIsOpen={setIsGlobalSearchOpen}
+      />
       <TocModal
         editor={editorRef.current?.getEditor()}
         isOpen={isTocOpen}
